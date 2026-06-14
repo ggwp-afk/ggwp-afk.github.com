@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gauss-Jordan Elimination Solver</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            padding: 20px;
+            margin: 0;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        h1, h2 {
+            color: #2c3e50;
+            text-align: center;
+        }
+        .setup-section {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            background: #ecf0f1;
+            padding: 15px;
+            border-radius: 6px;
+        }
+        label {
+            font-weight: bold;
+        }
+        input[type="number"] {
+            width: 60px;
+            padding: 8px;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            text-align: center;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .matrix-table {
+            border-collapse: collapse;
+            margin: 20px auto;
+        }
+        .matrix-table td {
+            padding: 5px;
+        }
+        .matrix-input {
+            width: 80px;
+            padding: 8px;
+            text-align: center;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .augmented-delimiter {
+            border-left: 2px dashed #e74c3c !important;
+            padding-left: 10px !important;
+        }
+        .actions {
+            text-align: center;
+            margin-top: 20px;
+        }
+        #solve-btn {
+            background-color: #2ecc71;
+            font-size: 1.1em;
+        }
+        #solve-btn:hover {
+            background-color: #27ae60;
+        }
+        #output {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-left: 5px solid #3498db;
+            border-radius: 4px;
+        }
+        .solution-vector {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-top: 10px;
+        }
+        .error {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Gauss-Jordan Matrix Solver</h1>
+    
+    <div class="setup-section">
+        <label for="variables">Number of Variables (Rows):</label>
+        <input type="number" id="variables" min="2" max="10" value="3">
+        <button onclick="generateTable()">Generate Grid</button>
+    </div>
+
+    <div id="matrix-container" style="display:none;">
+        <h2>Enter Coefficients</h2>
+        <p style="text-align: center; color: #7f8c8d;">Format: [A] | [B] (e.g., Ax₁ + Bx₂ = C)</p>
+        <table class="matrix-table" id="input-table"></table>
+        
+        <div class="actions">
+            <button id="solve-btn" onclick="solveGaussJordan()">Solve System</button>
+        </div>
+    </div>
+
+    <div id="output" style="display:none;"></div>
+</div>
+
+<script>
+    // Dynamically generates the HTML table based on user input rows
+    function generateTable() {
+        const n = parseInt(document.getElementById('variables').value);
+        if (isNaN(n) || n < 2) {
+            alert("Please enter a valid number of variables (minimum 2).");
+            return;
+        }
+
+        const table = document.getElementById('input-table');
+        table.innerHTML = ""; // Clear existing table
+
+        for (let i = 0; i < n; i++) {
+            const row = table.insertRow();
+            
+            // Coefficient Columns (A Matrix)
+            for (let j = 0; j < n; j++) {
+                const cell = row.insertCell();
+                cell.innerHTML = `<input type="number" step="any" class="matrix-input" id="cell-${i}-${j}" value="0" placeholder="x${j+1}">`;
+            }
+            
+            // Constants Column (B Vector) - separated by a dashed boundary line
+            const cellB = row.insertCell();
+            cellB.className = "augmented-delimiter";
+            cellB.innerHTML = `<input type="number" step="any" class="matrix-input" id="cell-${i}-${n}" value="0" placeholder="b${i+1}">`;
+        }
+
+        document.getElementById('matrix-container').style.display = 'block';
+        document.getElementById('output').style.display = 'none';
+    }
+
+    // Main Gauss-Jordan Elimination Logic
+    function solveGaussJordan() {
+        const n = parseInt(document.getElementById('variables').value);
+        let matrix = [];
+
+        // 1. Read values from the table into a 2D Array
+        for (let i = 0; i < n; i++) {
+            matrix[i] = [];
+            for (let j = 0; j <= n; j++) {
+                const val = parseFloat(document.getElementById(`cell-${i}-${j}`).value);
+                if (isNaN(val)) {
+                    alert(`Please fill out all table fields with valid numbers.`);
+                    return;
+                }
+                matrix[i][j] = val;
+            }
+        }
+
+        // 2. Perform Gauss-Jordan Elimination
+        for (let i = 0; i < n; i++) {
+            // Partial Pivoting: Find the row with the largest absolute value in the current column
+            let maxRow = i;
+            for (let k = i + 1; k < n; k++) {
+                if (Math.abs(matrix[k][i]) > Math.abs(matrix[maxRow][i])) {
+                    maxRow = k;
+                }
+            }
+
+            // Swap rows if necessary
+            if (maxRow !== i) {
+                let temp = matrix[i];
+                matrix[i] = matrix[maxRow];
+                matrix[maxRow] = temp;
+            }
+
+            // Check for singular/dependent matrix (division by zero handling)
+            if (Math.abs(matrix[i][i]) < 1e-9) {
+                displayError("The system has no unique solution (Matrix is singular or dependent).");
+                return;
+            }
+
+            // Pivot normalization: Make the diagonal element equal to 1
+            let pivot = matrix[i][i];
+            for (let j = i; j <= n; j++) {
+                matrix[i][j] /= pivot;
+            }
+
+            // Eliminate columns below and above the current pivot element
+            for (let k = 0; k < n; k++) {
+                if (k !== i) {
+                    let factor = matrix[k][i];
+                    for (let j = i; j <= n; j++) {
+                        matrix[k][j] -= factor * matrix[i][j];
+                    }
+                }
+            }
+        }
+
+        // 3. Output the results
+        displayResults(matrix, n);
+    }
+
+    function displayResults(matrix, n) {
+        const outputDiv = document.getElementById('output');
+        outputDiv.style.display = 'block';
+        
+        let html = `<h2>Solution</h2><p>The system was successfully resolved into reduced row echelon form:</p>`;
+        
+        for (let i = 0; i < n; i++) {
+            // Round answers gracefully to 4 decimal places
+            let ans = matrix[i][n];
+            if(Math.abs(ans) < 1e-9) ans = 0; // Fixes negative zero (-0) artifacts
+            
+            html += `<div class="solution-vector">x<sub>${i + 1}</sub> = ${ans.toFixed(4).replace(/\.?0+$/, '')}</div>`;
+        }
+        
+        outputDiv.innerHTML = html;
+    }
+
+    function displayError(message) {
+        const outputDiv = document.getElementById('output');
+        outputDiv.style.display = 'block';
+        outputDiv.innerHTML = `<h2>Error</h2><p class="error">${message}</p>`;
+    }
+
+    // Run once on load to initialize a default 3x3 table view
+    window.onload = generateTable;
+</script>
+
+</body>
+</html>
